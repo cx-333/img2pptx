@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "img2pptx"
+version = "0.2.0"
+description = "看图复刻 PPT 框图 —— 视觉解析 / 图标 / 校验闭环 / 对话修改全链路"
+requires-python = ">=3.9"
+dependencies = [
+    "python-pptx>=0.6.21",
+    "lxml>=4.6",
+    "Pillow>=8.0",
+    "numpy>=1.20",
+    "opencv-python>=4.5",
+    "scikit-image>=0.18",
+    "jsonschema>=4.0",
+    "requests>=2.25",
+]
+
+[project.optional-dependencies]
+icons = ["cairosvg>=2.5"]
+ocr = ["rapidocr-onnxruntime>=1.2"]
+mcp = ["fastmcp>=0.4"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+img2pptx = "img2pptx.cli:main"
+img2pptx-web = "img2pptx.web:main"
+img2pptx-mcp = "img2pptx.mcp_server:main"
+
+[tool.setuptools]
+packages = ["img2pptx"]
+
+[tool.setuptools.package-data]
+img2pptx = ["schema_v1_3.json", "webui/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

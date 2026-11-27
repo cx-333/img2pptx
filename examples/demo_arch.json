@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.2",
+  "canvas": {"width": 1200, "height": 720, "background": "#FFFFFF", "aspect_mode": "keep_original"},
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "rounded",
+      "position": {"x": 300, "y": 150, "w": 180, "h": 80},
+      "z_order": 20,
+      "style": {
+        "fill": "#4472C4",
+        "border": {"color": "#2F5597", "width": 1.5, "style": "solid"},
+        "corner_radius": 0.12
+      },
+      "text": {"content": "数据接入层", "font": {"size": 15, "color": "#FFFFFF", "bold": true}}
+    },
+    {
+      "id": "n2",
+      "type": "rounded",
+      "position": {"x": 520, "y": 150, "w": 180, "h": 80},
+      "z_order": 21,
+      "style": {
+        "fill": "#4472C4",
+        "border": {"color": "#2F5597", "width": 1.5, "style": "solid"},
+        "corner_radius": 0.12
+      },
+      "text": {"content": "日志采集", "font": {"size": 15, "color": "#FFFFFF", "bold": true}}
+    },
+    {
+      "id": "n3",
+      "type": "rectangle",
+      "position": {"x": 300, "y": 330, "w": 180, "h": 70},
+      "z_order": 22,
+      "style": {
+        "fill": "#D9E2F3",
+        "border": {"color": "#8FAADC", "width": 1.2, "style": "solid"}
+      },
+      "text": {"content": "数据清洗", "font": {"size": 14, "color": "#1F3864", "bold": false}}
+    },
+    {
+      "id": "n4",
+      "type": "rectangle",
+      "position": {"x": 520, "y": 330, "w": 180, "h": 70},
+      "z_order": 23,
+      "style": {
+        "fill": "#D9E2F3",
+        "border": {"color": "#8FAADC", "width": 1.2, "style": "solid"}
+      },
+      "text": {"content": "数据服务", "font": {"size": 14, "color": "#1F3864", "bold": false}}
+    },
+    {
+      "id": "n5",
+      "type": "circle",
+      "position": {"x": 760, "y": 150, "w": 140, "h": 140},
+      "z_order": 24,
+      "style": {
+        "fill": "#FFF2CC",
+        "border": {"color": "#BF9000", "width": 1.5, "style": "solid"}
+      },
+      "text": {"content": "核心存储", "font": {"size": 13, "color": "#7F6000", "bold": true}}
+    },
+    {
+      "id": "n6",
+      "type": "rounded",
+      "position": {"x": 760, "y": 340, "w": 150, "h": 70},
+      "z_order": 25,
+      "style": {
+        "fill": "#E2EFDA",
+        "border": {"color": "#A9D08E", "width": 1.2, "style": "solid"},
+        "corner_radius": 0.15
+      },
+      "text": {"content": "权限中心", "font": {"size": 13, "color": "#375623", "bold": false}}
+    },
+    {
+      "id": "n7",
+      "type": "diamond",
+      "position": {"x": 980, "y": 220, "w": 170, "h": 130},
+      "z_order": 26,
+      "style": {
+        "fill": "#FCE4D6",
+        "border": {"color": "#C55A11", "width": 1.2, "style": "solid"}
+      },
+      "text": {"content": "决策分析", "font": {"size": 12, "color": "#833C0B", "bold": true}}
+    },
+    {
+      "id": "n8",
+      "type": "circle",
+      "position": {"x": 80, "y": 180, "w": 120, "h": 120},
+      "z_order": 27,
+      "style": {
+        "fill": "#DDEBF7",
+        "border": {"color": "#5B9BD5", "width": 1.5, "style": "solid"}
+      },
+      "text": {"content": "数据源", "font": {"size": 13, "color": "#1F3864", "bold": true}}
+    },
+    {
+      "id": "n9",
+      "type": "text_only",
+      "position": {"x": 400, "y": 36, "w": 400, "h": 48},
+      "z_order": 55,
+      "style": {"fill": null, "border": null},
+      "text": {"content": "数据平台架构示意", "font": {"size": 26, "color": "#1F3864", "bold": true}}
+    },
+    {
+      "id": "n10",
+      "type": "text_only",
+      "position": {"x": 100, "y": 650, "w": 460, "h": 24},
+      "z_order": 55,
+      "style": {"fill": null, "border": null},
+      "text": {"content": "虚线：权限校验链路", "font": {"size": 11, "color": "#7F7F7F", "bold": false, "align": "left"}}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "n8",
+      "to": "n1",
+      "type": "straight",
+      "from_anchor": "right",
+      "to_anchor": "left",
+      "style": {"color": "#595959", "width": 1.5, "dash": "none", "arrow": "end"},
+      "label": {"text": "实时", "position": "above", "font": {"size": 11, "color": "#595959"}}
+    },
+    {
+      "id": "e2",
+      "from": "n2",
+      "to": "n5",
+      "type": "elbow",
+      "from_anchor": "bottom",
+      "to_anchor": "left",
+      "style": {"color": "#595959", "width": 1.5, "dash": "none", "arrow": "end"},
+      "label": {"text": "写入", "position": "above", "font": {"size": 11, "color": "#595959"}}
+    },
+    {
+      "id": "e3",
+      "from": "n1",
+      "to": "n3",
+      "type": "straight",
+      "from_anchor": "bottom",
+      "to_anchor": "top",
+      "style": {"color": "#595959", "width": 1.5, "dash": "none", "arrow": "end"},
+      "label": {"text": "清洗", "position": "right", "font": {"size": 11, "color": "#595959"}}
+    },
+    {
+      "id": "e4",
+      "from": "n3",
+      "to": "n4",
+      "type": "straight",
+      "from_anchor": "right",
+      "to_anchor": "left",
+      "style": {"color": "#595959", "width": 1.5, "dash": "none", "arrow": "both"},
+      "label": {"text": "联邦", "position": "above", "font": {"size": 11, "color": "#595959"}}
+    },
+    {
+      "id": "e5",
+      "from": "n4",
+      "to": "n6",
+      "type": "straight",
+      "from_anchor": "right",
+      "to_anchor": "left",
+      "style": {"color": "#7F7F7F", "width": 1.2, "dash": "dash", "arrow": "end"},
+      "label": {"text": "鉴权", "position": "above", "font": {"size": 11, "color": "#7F7F7F"}}
+    },
+    {
+      "id": "e6",
+      "from": "n5",
+      "to": "n7",
+      "type": "elbow",
+      "from_anchor": "right",
+      "to_anchor": "left",
+      "style": {"color": "#595959", "width": 1.5, "dash": "none", "arrow": "both"},
+      "label": {"text": "读写", "position": "above", "font": {"size": 11, "color": "#595959"}}
+    },
+    {
+      "id": "e7",
+      "from": "n4",
+      "to": "n7",
+      "type": "elbow",
+      "from_anchor": "bottom",
+      "to_anchor": "left",
+      "style": {"color": "#595959", "width": 1.5, "dash": "none", "arrow": "end"},
+      "label": {"text": "查询", "position": "above", "font": {"size": 11, "color": "#595959"}}
+    }
+  ],
+  "groups": [
+    {"id": "g1", "contains": ["n1", "n2"], "label": "接入层", "style": "dashed", "z_order": 1},
+    {"id": "g2", "contains": ["n3", "n4"], "label": "计算层", "style": "dashed", "z_order": 1}
+  ]
+}

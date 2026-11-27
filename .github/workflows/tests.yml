@@ -1,0 +1,14 @@
+name: Tests
+on: [push, pull_request]
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e ".[mcp]"
+      - run: python -m img2pptx validate examples/hello.json
+      - run: python -m img2pptx build examples/hello.json -o output/hello.pptx
+      - run: python -c "from img2pptx.mcp_server import create_server; create_server()"

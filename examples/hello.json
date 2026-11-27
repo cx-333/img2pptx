@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.2",
+  "canvas": {"width": 640, "height": 320, "background": "#FFFFFF", "aspect_mode": "keep_original"},
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "rounded",
+      "position": {"x": 200, "y": 110, "w": 240, "h": 100},
+      "rotation": 0,
+      "z_order": 20,
+      "style": {
+        "fill": "#4472C4",
+        "border": {"color": "#2F5597", "width": 1.5, "style": "solid"},
+        "corner_radius": 0.1
+      },
+      "text": {
+        "content": "Hello, 框图",
+        "font": {"size": 22, "color": "#FFFFFF", "bold": true}
+      },
+      "confidence": 1.0
+    }
+  ],
+  "edges": [],
+  "groups": []
+}

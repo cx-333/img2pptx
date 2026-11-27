@@ -1,0 +1,265 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://img2pptx.local/schema_v1_3.json",
+  "title": "img2pptx diagram spec v1.3",
+  "description": "看图复刻 PPT 框图数据结构。v1.3 增量：数学富文本 runs（上下标/斜体/hat/bar）、content_type 文本类型分流、line_breaks 保留原图换行、canvas.decorations 反幻觉（默认空）、node.stack 堆叠显式计数。v1.2 spec 继续有效（position 一律为未旋转原始 bbox，E1 勘误）。",
+  "type": "object",
+  "required": ["schema_version", "canvas", "nodes"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"enum": ["1.2", "1.3"]},
+    "canvas": {"$ref": "#/$defs/canvas"},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}, "default": []},
+    "groups": {"type": "array", "items": {"$ref": "#/$defs/group"}, "default": []}
+  },
+  "$defs": {
+    "color": {
+      "type": "string",
+      "pattern": "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$",
+      "description": "十六进制颜色；3 位写法在内部归一为 6 位。"
+    },
+    "point": {
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": {
+        "x": {"type": "number"},
+        "y": {"type": "number"}
+      }
+    },
+    "bbox": {
+      "type": "object",
+      "required": ["x", "y", "w", "h"],
+      "additionalProperties": false,
+      "properties": {
+        "x": {"type": "number"},
+        "y": {"type": "number"},
+        "w": {"type": "number", "exclusiveMinimum": 0},
+        "h": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "font": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {"type": "number", "minimum": 1, "maximum": 400, "default": 14},
+        "color": {"$ref": "#/$defs/color", "default": "#000000"},
+        "bold": {"type": "boolean", "default": false},
+        "italic": {"type": "boolean", "default": false},
+        "align": {"enum": ["left", "center", "right", "justify"], "default": "center"},
+        "valign": {"enum": ["top", "middle", "bottom"], "default": "middle"},
+        "family": {"type": "string", "default": "微软雅黑"}
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "required": ["width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "width": {"type": "number", "exclusiveMinimum": 0, "description": "原图宽（像素，96 DPI 基准）。"},
+        "height": {"type": "number", "exclusiveMinimum": 0},
+        "background": {"$ref": "#/$defs/color", "default": "#FFFFFF"},
+        "aspect_mode": {"enum": ["keep_original", "letterbox"], "default": "letterbox"},
+        "letterbox_aspect": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "适配模式下目标画布宽高比（默认 16/9）；仅 letterbox 模式生效。"
+        },
+        "decorations": {
+          "type": "array",
+          "default": [],
+          "description": "背景装饰（点阵/网格/阴影等）。反幻觉：仅当原图明确可见时才允许输出，默认空数组；生成端不主动绘制。",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {"enum": ["grid", "dots", "halftone", "shadow", "other"]},
+              "desc": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "border": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["color"],
+      "properties": {
+        "color": {"$ref": "#/$defs/color"},
+        "width": {"type": "number", "minimum": 0, "maximum": 20, "default": 1},
+        "style": {"enum": ["solid", "dashed", "dotted", "none"], "default": "solid"}
+      }
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fill": {"oneOf": [{"$ref": "#/$defs/color"}, {"type": "null"}], "default": null},
+        "fill_opacity": {"type": "number", "minimum": 0, "maximum": 1, "default": 1.0},
+        "border": {"oneOf": [{"$ref": "#/$defs/border"}, {"type": "null"}], "default": null},
+        "shadow": {"type": "boolean", "default": false},
+        "gradient": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "保留原始描述（如 linear-45deg-blue）；生成端查映射表，失败降级纯色并记录。"
+        },
+        "corner_radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "default": 0,
+          "description": "圆角半径，相对短边的比例。"
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {"type": "string", "description": "一段相同样式的连续字符，不拆散到无必要的单字 run。"},
+        "baseline": {"enum": ["normal", "subscript", "superscript"], "default": "normal"},
+        "italic": {"type": "boolean", "default": false, "description": "数学变量默认斜体；函数名与说明文字不强制。"},
+        "accent": {"enum": ["none", "hat", "bar"], "default": "none", "description": "hat/bar 用组合字符渲染，禁止用相似普通字符冒充。"}
+      }
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["content"],
+      "properties": {
+        "content": {"type": "string", "description": "纯文本兼容字段（含 LaTeX 风格 _{}^{} 时可读回退）。"},
+        "content_type": {"enum": ["plain", "math", "mixed"], "default": "plain"},
+        "runs": {
+          "type": "array",
+          "description": "富文本分段；非空时以其为准绘制，content 仍作纯文本回退。",
+          "items": {"$ref": "#/$defs/run"}
+        },
+        "line_breaks": {"enum": ["preserve", "auto"], "default": "auto", "description": "preserve：按 content 中显式 \\n 断行，生成端不得自行改断行。"},
+        "source": {"enum": ["vision", "ocr", "fused", "user"], "description": "内容权威来源：math/mixed 以 vision 为准，OCR 仅交叉提示。"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "vertical": {"type": "boolean", "default": false},
+        "font": {"$ref": "#/$defs/font"},
+        "auto_fit": {"type": "boolean", "default": true}
+      }
+    },
+    "icon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bbox"],
+      "properties": {
+        "bbox": {"$ref": "#/$defs/bbox"},
+        "semantic": {"type": "string"},
+        "style_hint": {"enum": ["linear", "filled", "any"], "default": "linear"},
+        "image_path": {
+          "type": "string",
+          "description": "实现扩展字段：图标工具链解析后的本地 PNG/SVG 路径（可缺省，缺省时跳过绘制）。"
+        }
+      }
+    },
+    "stack": {
+      "type": "object",
+      "required": ["count"],
+      "additionalProperties": false,
+      "properties": {
+        "count": {"type": "integer", "minimum": 1, "maximum": 32, "description": "可见层数（含顶层），第二轮必须数清。"},
+        "offset": {
+          "type": "object",
+          "required": ["dx", "dy"],
+          "additionalProperties": false,
+          "properties": {
+            "dx": {"type": "number"},
+            "dy": {"type": "number"}
+          },
+          "description": "每层相对上一层的像素偏移。"
+        },
+        "direction": {"enum": ["up_right", "up_left", "down_right", "down_left"], "default": "up_right"}
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "type", "position"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"},
+        "type": {
+          "enum": ["rectangle", "rounded", "circle", "diamond", "container", "text_only", "image_region"]
+        },
+        "position": {"$ref": "#/$defs/bbox"},
+        "rotation": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "default": 0,
+          "description": "旋转角度（度）。position 为未旋转原始 bbox（E1）。"
+        },
+        "z_order": {"type": "integer", "minimum": 0, "maximum": 1000, "default": 20},
+        "style": {"$ref": "#/$defs/style"},
+        "text": {"oneOf": [{"$ref": "#/$defs/text"}, {"type": "null"}], "default": null},
+        "icon": {"oneOf": [{"$ref": "#/$defs/icon"}, {"type": "null"}], "default": null},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1, "default": 1.0},
+        "stacked": {
+          "type": "boolean",
+          "default": false,
+          "description": "堆叠卡片标记（v1.2 遗留）；v1.3 优先使用 stack 显式计数。"
+        },
+        "stack": {"oneOf": [{"$ref": "#/$defs/stack"}, {"type": "null"}], "default": null}
+      }
+    },
+    "edge_style": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "color": {"$ref": "#/$defs/color", "default": "#666666"},
+        "width": {"type": "number", "minimum": 0, "maximum": 20, "default": 1.5},
+        "dash": {"enum": ["none", "solid", "dash", "dot", "dash_dot"], "default": "none"},
+        "arrow": {"enum": ["none", "end", "both"], "default": "end"}
+      }
+    },
+    "edge_label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": {"type": "string"},
+        "position": {"enum": ["above", "below", "left", "right", "center"], "default": "above"},
+        "font": {"$ref": "#/$defs/font"}
+      }
+    },
+    "edge": {
+      "allOf": [{"if": {"properties": {"type": {"const": "curve"}}, "required": ["type"]}, "then": {"required": ["control_points"]}}],
+      "type": "object",
+      "required": ["from", "to"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"},
+        "from": {"type": "string"},
+        "to": {"type": "string"},
+        "type": {"enum": ["straight", "elbow", "curve"], "default": "straight"},
+        "from_anchor": {"enum": ["top", "bottom", "left", "right"]},
+        "to_anchor": {"enum": ["top", "bottom", "left", "right"]},
+        "from_offset": {"type": "number", "minimum": 0, "maximum": 1},
+        "to_offset": {"type": "number", "minimum": 0, "maximum": 1},
+        "control_points": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/point"}},
+        "waypoints": {"type": "array", "items": {"$ref": "#/$defs/point"}, "default": []},
+        "style": {"$ref": "#/$defs/edge_style"},
+        "label": {"oneOf": [{"$ref": "#/$defs/edge_label"}, {"type": "null"}], "default": null}
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": ["id", "contains"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"},
+        "contains": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "label": {"type": "string"},
+        "style": {"enum": ["dashed", "solid", "none"], "default": "dashed"},
+        "z_order": {"type": "integer", "minimum": 0, "maximum": 1000, "default": 1},
+        "pad": {"type": "number", "minimum": 0, "maximum": 200, "default": 12, "description": "分组框相对成员并集的外扩像素。"}
+      }
+    }
+  }
+}
