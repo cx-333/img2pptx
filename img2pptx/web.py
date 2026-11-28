@@ -23,6 +23,7 @@ from PIL import Image, UnidentifiedImageError
 
 from .orchestrate import ReplicateOptions, replicate
 from .render import find_pdftoppm, find_soffice
+from .slide_size import parse_slide_size
 from .vision import OpenAICompatVision
 
 MAX_BODY = 16 * 1024 * 1024
@@ -68,6 +69,8 @@ class JobService:
         rounds = payload.get('max_rounds', 2)
         if type(rounds) is not int or not 0 <= rounds <= 5:
             raise ValueError('校正轮数范围为 0–5')
+        slide_size = payload.get('slide_size')
+        parse_slide_size(slide_size)
         image = decode_image(payload.get('image', ''))
         if not self.slots.acquire(blocking=False):
             raise OverflowError('队列已满，请稍后再试')
@@ -79,13 +82,13 @@ class JobService:
             source.write_bytes(image)
             with self.lock:
                 self.jobs[job_id] = {'status': 'queued', 'created': time.time()}
-            self.pool.submit(self._run, job_id, source, key, api_base, model, rounds)
+            self.pool.submit(self._run, job_id, source, key, api_base, model, rounds, slide_size)
         except Exception:
             self.slots.release()
             raise
         return job_id
 
-    def _run(self, job_id, source, key, api_base, model, rounds):
+    def _run(self, job_id, source, key, api_base, model, rounds, slide_size):
         try:
             with self.lock:
                 self.jobs[job_id]['status'] = 'running'
@@ -93,6 +96,7 @@ class JobService:
                 vision=OpenAICompatVision(api_base=api_base, api_key=key, model=model),
                 store_root=str(source.parent / 'tasks'), out_dir=str(source.parent / 'deliver'),
                 max_refine_rounds=rounds, score_l2=True,
+                slide_size=slide_size,
             ))
             with self.lock:
                 self.jobs[job_id].update(status='completed', result=result)

@@ -105,7 +105,7 @@ def evaluate_case(
     )
     baseline = BaselineStore(baseline_path) if baseline_path else None
     l15 = evaluate_l15(
-        str(case.source), page, category=case.category, baseline=baseline
+        str(case.source), page, category=case.category, baseline=baseline, spec=gt_spec
     )
     parse_accuracy = None
     if case.pred_spec_path:

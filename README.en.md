@@ -1,6 +1,6 @@
 # img2pptx
 
-[简体中文](README.md) · English
+<p align="right"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
 Convert architecture diagrams, flowcharts, and figures from research papers into editable PowerPoint slides.
 
@@ -61,6 +61,18 @@ The Web UI defaults to <http://127.0.0.1:7860>. Installation and offline verific
 - Folder batch processing, structural metrics, and evaluation against annotated test sets.
 
 Image regions and icons are typically embedded as pictures and edited as whole objects. You can edit polyline vertices in PowerPoint. If you move a node, adjust its polyline endpoints manually. The default 16:9 canvas preserves the diagram layout by scaling it proportionally and centering it with padding as needed. Set `canvas.aspect_mode = "keep_original"` in a hand-written spec to retain the original aspect ratio.
+
+### Set the PowerPoint slide width and height
+
+Enter `297x210mm` in the Web UI slide size field or pass `--slide-size` when converting. Supported units include `mm`, `cm`, `in`, and `px` at 96 DPI. This sets the actual slide dimensions in the PPTX. The diagram scales proportionally and is centered on the page. By default, each side must be between 1 and 56 inches. Missing units or dimensions outside the range produce an error. Omitting the size keeps the default behavior.
+
+```bash
+python -m img2pptx replicate diagram.png --slide-size 297x210mm -o output/a4
+python -m img2pptx pipeline examples/demo_arch.json --source examples/source_demo.png --slide-size 210x297mm -o output/portrait
+python -m img2pptx modify TASK_ID "Set the PPTX size to 29.7x21cm"
+```
+
+The `build`, `batch`, and `modify` commands also accept `--slide-size`. MCP clients can pass `slide_size: "297x210mm"`. In a hand-written spec, set `width_in` and `height_in` under `canvas.slide_size`. Task edits retain the saved dimensions, and restoring a historical version uses the dimensions saved in that version.
 
 ## 1. Installation
 

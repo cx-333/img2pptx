@@ -43,6 +43,7 @@ from .prompts import (
 from .refine import RefineResult, run_refine
 from .schema import normalize_spec
 from .structure_diff import structure_diff
+from .slide_size import parse_slide_size, with_slide_size
 from .taskstore import TaskStore
 from .vision import VisionClientBase, build_vision_client, extract_json
 
@@ -69,6 +70,7 @@ class ReplicateOptions:
     store_root: Optional[str] = None
     baseline_path: Optional[str] = None
     low_confidence_callback: Optional[Callable[[List[dict]], bool]] = None
+    slide_size: Optional[str] = None
 
 
 @dataclass
@@ -131,6 +133,7 @@ def _merge_warnings(*groups) -> List[str]:
 def replicate(image_path: str, options: Optional[ReplicateOptions] = None) -> ReplicateResult:
     opts = options or ReplicateOptions()
     settings = get_settings()
+    slide_size = parse_slide_size(opts.slide_size)
     store = TaskStore(opts.store_root)
     timings: Dict[str, float] = {}
     warnings: List[str] = []
@@ -247,6 +250,7 @@ def replicate(image_path: str, options: Optional[ReplicateOptions] = None) -> Re
         spec, finalize_report = finalize_spec(
             spec, canvas_size=(pre.width, pre.height), background=background
         )
+        spec = with_slide_size(spec, slide_size)
         warnings.extend(finalize_report.warnings)
         parse_report.e1_corrected.extend(finalize_report.e1_corrected)
         parse_report.dropped_edges.extend(finalize_report.dropped_edges)
@@ -273,7 +277,7 @@ def replicate(image_path: str, options: Optional[ReplicateOptions] = None) -> Re
             spec, canvas_image, task.root / "run", name="deck", dpi=opts.dpi
         )
         page = initial_run.first_page
-        local = structure_diff(canvas_image, page)
+        local = structure_diff(canvas_image, page, spec=spec)
         comparison = make_comparison_image(
             canvas_image, page, spec, str(task.root / "comparison.png")
         )
@@ -309,14 +313,14 @@ def replicate(image_path: str, options: Optional[ReplicateOptions] = None) -> Re
 
         # 10. 最终构建与交付
         t = time.perf_counter()
-        spec = normalize_spec(spec)
+        spec = normalize_spec(with_slide_size(spec, slide_size))
         final_run = build_and_render(
             spec, canvas_image, task.root / "final", name="deliver", dpi=opts.dpi
         )
         final_page = final_run.first_page
         warnings.extend(final_run.report.warnings)
         warnings = _merge_warnings(warnings)
-        local_final = structure_diff(canvas_image, final_page)
+        local_final = structure_diff(canvas_image, final_page, spec=spec)
         comparison = make_comparison_image(
             canvas_image, final_page, spec, str(task.root / "comparison.png")
         )
@@ -340,6 +344,7 @@ def replicate(image_path: str, options: Optional[ReplicateOptions] = None) -> Re
             final_page,
             category=opts.category,
             baseline=baseline,
+            spec=spec,
         )
         l2 = None
         if opts.score_l2:

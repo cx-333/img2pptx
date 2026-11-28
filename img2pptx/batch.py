@@ -11,6 +11,7 @@ from typing import Callable, Dict, List, Optional, Sequence
 
 from .config import get_settings
 from .orchestrate import ReplicateOptions, replicate
+from .slide_size import parse_slide_size
 from .vision import VisionClientBase, build_vision_client
 
 DEFAULT_PATTERNS = ("*.png", "*.jpg", "*.jpeg", "*.bmp", "*.webp")
@@ -106,7 +107,9 @@ def run_batch(
     category: str = "default",
     store_root: Optional[str] = None,
     dpi: Optional[int] = None,
+    slide_size: Optional[str] = None,
 ) -> BatchReport:
+    parse_slide_size(slide_size)
     settings = get_settings()
     concurrency = max(1, concurrency or settings.batch_concurrency)
     images = discover_images(input_dir, patterns)
@@ -130,6 +133,7 @@ def run_batch(
                 category=category,
                 store_root=store_root,
                 dpi=dpi,
+                slide_size=slide_size,
             )
             result = replicate(str(image), options)
             warnings = list(getattr(result, "warnings", []) or [])

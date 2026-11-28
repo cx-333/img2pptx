@@ -7,11 +7,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 import cv2
 import numpy as np
 from skimage.metrics import structural_similarity as skimage_ssim
+
+from .geometry import BBox, layout_for_canvas
 
 BLOCK_SIZE = 64
 LOW_BLOCK_THRESHOLD = 0.60
@@ -89,10 +91,22 @@ def _safe_ssim(a: np.ndarray, b: np.ndarray) -> float:
         return 0.0
 
 
-def structure_diff(source_image: str, render_png: str) -> StructureDiff:
+def structure_diff(source_image: str, render_png: str, *, spec: Optional[dict] = None) -> StructureDiff:
     src = imread_unicode(source_image)
     rnd = imread_unicode(render_png)
-    aligned, alignment = register_to_source(rnd, src.shape[:2])
+    canvas = (spec or {}).get("canvas", {})
+    if "slide_size" in canvas:
+        layout = layout_for_canvas(canvas)
+        left, top, width, height = layout.rect_in(BBox(0, 0, canvas["width"], canvas["height"]))
+        rh, rw = rnd.shape[:2]
+        x0 = min(rw - 1, max(0, round(left * rw / layout.slide_w_in)))
+        y0 = min(rh - 1, max(0, round(top * rh / layout.slide_h_in)))
+        x1 = min(rw, max(x0 + 1, round((left + width) * rw / layout.slide_w_in)))
+        y1 = min(rh, max(y0 + 1, round((top + height) * rh / layout.slide_h_in)))
+        aligned = cv2.resize(rnd[y0:y1, x0:x1], (src.shape[1], src.shape[0]), interpolation=cv2.INTER_AREA)
+        alignment = "custom_canvas"
+    else:
+        aligned, alignment = register_to_source(rnd, src.shape[:2])
 
     src_gray = cv2.cvtColor(src, cv2.COLOR_BGR2GRAY)
     rnd_gray = cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY)

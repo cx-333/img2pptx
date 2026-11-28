@@ -1,6 +1,6 @@
-# img2pptx
+<p align="right"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
-简体中文 · [English](README.en.md)
+# img2pptx
 
 将架构图、流程图和论文框图转换为可编辑的 PowerPoint 幻灯片。
 
@@ -45,13 +45,20 @@
 
 ### 一键部署（本地智能体）
 
-先下载并解压本项目，或将仓库克隆到本机。用 Codex/Qoder/Zcode/WorkBuddy 等支持终端操作的桌面智能体打开项目根目录，然后在对话框中粘贴以下指令：
+先下载并解压本项目，或将仓库克隆到本机。用 Codex/Qoder/Zcode/WorkBuddy （推荐codex） 等支持终端操作的桌面智能体打开项目根目录，然后在对话框中粘贴以下指令：
 
 ```text
-在本地部署【img2pptx】项目。请在当前项目根目录执行部署，按 README 检查 Python、LibreOffice 和 Poppler，创建 .venv 并安装项目依赖。运行第 4 节的离线示例，确认能生成 PPTX 和预览图。然后启动本地 Web UI，验证页面可以打开，并告诉我访问地址。如果有需要我授权或手动安装的依赖，请说明具体操作，再继续部署。
+在本地部署【img2pptx】项目。请在当前项目根目录执行部署，按 README 检查 Python、LibreOffice 和 Poppler，安装项目依赖。运行第 4 节的离线示例，确认能生成 PPTX 和预览图。
 ```
 
-Web UI 默认地址为 <http://127.0.0.1:7860>。安装和离线验证无需模型 API Key。转换自己的图片时，再打开网页填写视觉模型 Base URL、模型名和 API Key。
+用户需要将想转换为pptx的图像保存在电脑上，然后使用以下参考命令(其中，宽高为可选命令)：
+```text
+将【图像路径】转换为 pptx，要求：宽高为【xxx*xxx cm】。
+```
+
+最终生成的pptx 文件在项目中的 `output` 目录下。
+
+<!-- Web UI 默认地址为 <http://127.0.0.1:7860>。安装和离线验证无需模型 API Key。转换自己的图片时，再打开网页填写视觉模型 Base URL、模型名和 API Key。 -->
 
 导航：[安装](#1-安装) · [Web UI](#2-方式一web-ui) · [Skill 与 MCP](#3-方式二本地-skill--mcp) · [命令行](#4-命令行与离线示例) · [输出说明](#5-工作原理与输出) · [配置与排错](#6-配置与排错)
 
@@ -403,4 +410,10 @@ IMG2PPTX_E2E=1 python -m pytest tests/test_integration_render.py -q
 
 `output/`、`tasks/` 与 `cache/` 为运行生成目录，已在 `.gitignore` 中排除。交付文件下载并备份后，可按任务清理旧输出；删除任务目录会同时失去对话修改、版本历史和恢复所需数据。Python 的 `__pycache__/`、`*.pyc` 与 `.pytest_cache/` 可删除，后续运行会自动重建。
 
-本地回归评测所用的 fixture、图片与标注保存在开发环境中。
+
+## Buy Me a Coffee
+如果这个项目对你有帮助，欢迎请作者喝杯咖啡 ☕
+
+你的支持，是我持续维护和更新的动力。
+
+![alt](img/ddb6dbc44751cba456c97bbd98ed0a94.jpg)

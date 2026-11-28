@@ -61,6 +61,16 @@
         "height": {"type": "number", "exclusiveMinimum": 0},
         "background": {"$ref": "#/$defs/color", "default": "#FFFFFF"},
         "aspect_mode": {"enum": ["keep_original", "letterbox"], "default": "letterbox"},
+        "slide_size": {
+          "type": "object",
+          "description": "Explicit output slide size in inches. Overrides aspect_mode and letterbox defaults.",
+          "required": ["width_in", "height_in"],
+          "additionalProperties": false,
+          "properties": {
+            "width_in": {"type": "number", "exclusiveMinimum": 0},
+            "height_in": {"type": "number", "exclusiveMinimum": 0}
+          }
+        },
         "letterbox_aspect": {
           "type": "number",
           "exclusiveMinimum": 0,

@@ -32,6 +32,7 @@ from .orchestrate import ReplicateOptions, replicate
 from .preview import make_comparison_image
 from .render import RenderError, render_preview
 from .schema import load_spec, validate_spec
+from .slide_size import parse_slide_size, with_slide_size
 from .structure_diff import structure_diff
 from .taskstore import TaskStore
 
@@ -48,7 +49,7 @@ def _cmd_validate(args) -> int:
 
 
 def _cmd_build(args) -> int:
-    spec = load_spec(args.spec)
+    spec = with_slide_size(load_spec(args.spec), parse_slide_size(args.slide_size))
     report = build_pptx_detailed(
         spec, args.out, args.source, strict=not args.no_strict
     )
@@ -69,7 +70,8 @@ def _cmd_render(args) -> int:
 
 
 def _cmd_diff(args) -> int:
-    diff = structure_diff(args.source, args.render)
+    spec = load_spec(args.spec) if args.spec else None
+    diff = structure_diff(args.source, args.render, spec=spec)
     payload = diff.as_dict()
     if args.json:
         _print_json(payload)
@@ -96,9 +98,9 @@ def _cmd_compare(args) -> int:
 
 
 def _cmd_pipeline(args) -> int:
+    spec = with_slide_size(load_spec(args.spec), parse_slide_size(args.slide_size))
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    spec = load_spec(args.spec)
 
     pptx_path = out_dir / (Path(args.spec).stem + ".pptx")
     report = build_pptx_detailed(spec, pptx_path, args.source)
@@ -109,7 +111,7 @@ def _cmd_pipeline(args) -> int:
     pages = render_preview(str(pptx_path), str(out_dir / "render"), dpi=args.dpi)
     diff_payload = {}
     if args.source:
-        diff = structure_diff(args.source, pages[0])
+        diff = structure_diff(args.source, pages[0], spec=spec)
         diff_payload = diff.as_dict()
         (out_dir / "diff.json").write_text(
             json.dumps(diff_payload, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -163,6 +165,7 @@ def _cmd_replicate(args) -> int:
         store_root=args.task_root,
         baseline_path=args.baseline,
         low_confidence_callback=ask_low_confidence if args.ask_low_confidence else None,
+        slide_size=args.slide_size,
     )
     result = replicate(args.image, options)
     _print_json(result.as_dict())
@@ -185,6 +188,7 @@ def _cmd_batch(args) -> int:
         category=args.category,
         store_root=args.task_root,
         dpi=args.dpi,
+        slide_size=args.slide_size,
     )
     payload = report.as_dict()
     _print_json(payload)
@@ -193,15 +197,16 @@ def _cmd_batch(args) -> int:
 
 
 def _cmd_modify(args) -> int:
-    if not args.ops_file and not (args.instruction or "").strip():
-        print("错误：请提供修改指令，或用 --ops-file 指定操作 JSON", file=sys.stderr)
+    if not args.ops_file and args.slide_size is None and not (args.instruction or "").strip():
+        print("错误：请提供修改指令、--ops-file 或 --slide-size", file=sys.stderr)
         return 2
     if args.ops_file:
         ops = json.loads(Path(args.ops_file).read_text(encoding="utf-8"))
         if isinstance(ops, dict):
             ops = ops.get("ops") or ops.get("diffs") or []
         result = modify_with_ops(
-            args.task_id, ops, note=args.note, store_root=args.task_root, dpi=args.dpi
+            args.task_id, ops, note=args.note, store_root=args.task_root, dpi=args.dpi,
+            slide_size=args.slide_size,
         )
     else:
         result = modify_task(
@@ -210,6 +215,7 @@ def _cmd_modify(args) -> int:
             store_root=args.task_root,
             vision_fixture=args.vision_fixture,
             dpi=args.dpi,
+            slide_size=args.slide_size,
         )
     _print_json(result.as_dict())
     return 0
@@ -299,6 +305,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--task-root", help="任务目录根（默认 ./tasks）")
     p.add_argument("--offline-icons", action="store_true", help="跳过 Iconify，直接用本地兜底图标")
     p.add_argument("--ask-low-confidence", action="store_true", help="置信度 <0.6 时交互确认")
+    p.add_argument("--slide-size", metavar="WIDTHxHEIGHTUNIT", help="指定幻灯片宽高，例如 297x210mm")
     p.set_defaults(func=_cmd_replicate)
 
     p = sub.add_parser("batch", help="文件夹批量处理")
@@ -315,12 +322,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dpi", type=int, default=None)
     p.add_argument("--task-root")
     p.add_argument("--offline-icons", action="store_true")
+    p.add_argument("--slide-size", metavar="WIDTHxHEIGHTUNIT", help="指定幻灯片宽高，例如 297x210mm")
     p.set_defaults(func=_cmd_batch)
 
     p = sub.add_parser("modify", help="对话式修改")
     p.add_argument("task_id")
     p.add_argument("instruction", nargs="?", default="")
     p.add_argument("--ops-file", help="直接提供 ops JSON")
+    p.add_argument("--slide-size", metavar="WIDTHxHEIGHTUNIT", help="指定幻灯片宽高，例如 297x210mm")
     p.add_argument("--note", default="manual ops")
     p.add_argument("--vision-fixture")
     p.add_argument("--dpi", type=int, default=None)
@@ -372,6 +381,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--source", help="原图路径（image_region 裁剪用）")
     p.add_argument("--report", help="构建报告 JSON 输出路径")
     p.add_argument("--no-strict", action="store_true", help="校验失败仍尝试构建")
+    p.add_argument("--slide-size", metavar="WIDTHxHEIGHTUNIT", help="指定幻灯片宽高，例如 297x210mm")
     p.set_defaults(func=_cmd_build)
 
     p = sub.add_parser("render", help="渲染 pptx 为 PNG")
@@ -383,6 +393,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("diff", help="结构 SSIM 对比")
     p.add_argument("source")
     p.add_argument("render")
+    p.add_argument("--spec", help="指定用于对齐自定义页尺寸的 spec")
     p.add_argument("--json", action="store_true")
     p.add_argument("--report", help="差异 JSON 输出路径")
     p.set_defaults(func=_cmd_diff)
@@ -397,6 +408,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("pipeline", help="构建 + 渲染 + 对比一条龙（手写 spec）")
     p.add_argument("spec")
     p.add_argument("--source")
+    p.add_argument("--slide-size", metavar="WIDTHxHEIGHTUNIT", help="指定幻灯片宽高，例如 297x210mm")
     p.add_argument("-o", "--out-dir", required=True)
     p.add_argument("--dpi", type=int, default=None)
     p.set_defaults(func=_cmd_pipeline)

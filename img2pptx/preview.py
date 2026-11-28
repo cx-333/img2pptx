@@ -15,7 +15,7 @@ except AttributeError:  # Pillow < 9.1
     _RESAMPLE = _RESAMPLE
 
 from .fonts import find_font_file
-from .geometry import BBox, compute_layout
+from .geometry import BBox, layout_for_canvas
 from .schema import normalize_spec
 
 TITLE_H = 34
@@ -64,13 +64,7 @@ def make_comparison_image(
     show_ids: bool = True,
 ) -> str:
     spec = normalize_spec(spec)
-    canvas = spec["canvas"]
-    transform = compute_layout(
-        float(canvas["width"]),
-        float(canvas["height"]),
-        canvas.get("aspect_mode", "letterbox"),
-        canvas.get("letterbox_aspect"),
-    )
+    transform = layout_for_canvas(spec["canvas"])
 
     src = Image.open(source_image).convert("RGB")
     rnd = Image.open(render_png).convert("RGB")
@@ -138,13 +132,7 @@ def make_annotated_render(
 ) -> str:
     """只在渲染图上叠加元素 ID 框（校验闭环/对话修改的输入图）。"""
     spec = normalize_spec(spec)
-    canvas = spec["canvas"]
-    transform = compute_layout(
-        float(canvas["width"]),
-        float(canvas["height"]),
-        canvas.get("aspect_mode", "letterbox"),
-        canvas.get("letterbox_aspect"),
-    )
+    transform = layout_for_canvas(spec["canvas"])
     img = Image.open(render_png).convert("RGB")
     draw = ImageDraw.Draw(img)
     if show_ids:

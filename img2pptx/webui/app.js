@@ -36,7 +36,8 @@ $('convert').onsubmit = async event => {
     if (!(await request(`${base}/api/health`)).ready) throw new Error('转换服务缺少渲染依赖');
     const job = await request(`${base}/api/jobs`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
       image:await readFile(file), api_key:$('key').value, api_base:$('base').value,
-      model:$('model').value, max_rounds:Number($('rounds').value)
+      model:$('model').value, max_rounds:Number($('rounds').value),
+      slide_size:$('slide-size').value.trim() || undefined
     })});
     $('key').value = '';
     const deadline = Date.now() + 30 * 60 * 1000;

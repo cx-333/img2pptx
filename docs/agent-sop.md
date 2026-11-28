@@ -8,6 +8,7 @@
 - 智能体自身能看图：直接解析原图生成 spec，再执行 `pipeline`；必须标记“智能体看图建 spec”，不能声称验证了项目自动识图。
 - fixture：只验证编排，不验证识别准确率。不得以占位图、整张截图或合成图片替代可编辑图元交付。
 - 确认输入文件与用户原图一致，保存原始尺寸。默认不重排；需要保持比例时用 `keep_original`。
+- 用户指定 PPTX 页宽和页高时，CLI 传 `--slide-size 297x210mm`，MCP 传 `slide_size`，直接写 spec 时设置 `canvas.slide_size.width_in` 和 `height_in`（英寸）。保留 `canvas.width` 和 `height` 的原图坐标尺寸。交付前核对构建报告的 `slide_w_in`、`slide_h_in` 与生成文件的实际页宽、页高。
 
 ## 2. 先记录拓扑，再落几何
 

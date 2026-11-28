@@ -85,7 +85,7 @@ def run_refine(
             result.stopped = "build_error"
             break
         page = run.first_page
-        local = structure_diff(source_image, page)
+        local = structure_diff(source_image, page, spec=current)
         annotated = make_annotated_render(
             page, current, str(work / f"round{round_idx}" / "annotated.png")
         )

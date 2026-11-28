@@ -8,8 +8,7 @@ from typing import List, Optional, Sequence
 import numpy as np
 
 from .baseline import BaselineStore
-from .config import get_settings
-from .geometry import BBox, LayoutTransform, compute_layout
+from .geometry import BBox, layout_for_canvas
 from .structure_diff import imread_unicode, structure_diff
 
 # --------------------------------------------------------------------------
@@ -147,21 +146,6 @@ def _center_covered(node: dict, nodes: list) -> bool:
 # L1：对解析 JSON 的管线忠实度
 # --------------------------------------------------------------------------
 
-def _transform_for(spec: dict) -> LayoutTransform:
-    settings = get_settings()
-    canvas = spec.get("canvas", {})
-    return compute_layout(
-        float(canvas.get("width", 1)),
-        float(canvas.get("height", 1)),
-        canvas.get("aspect_mode", "letterbox"),
-        canvas.get("letterbox_aspect"),
-        max_slide_in=settings.max_slide_in,
-        min_slide_in=settings.min_slide_in,
-        letterbox_width_in=settings.letterbox_width_in,
-        default_letterbox_aspect=settings.letterbox_aspect,
-    )
-
-
 def evaluate_l1(
     spec: dict,
     build_report,
@@ -169,7 +153,7 @@ def evaluate_l1(
     source_image: Optional[str] = None,
     canvas_width: Optional[float] = None,
 ) -> dict:
-    transform = _transform_for(spec)
+    transform = layout_for_canvas(spec.get("canvas", {}))
     canvas_w = canvas_width or float(spec.get("canvas", {}).get("width", 1200))
     nodes = [n for n in spec.get("nodes", []) if isinstance(n, dict)]
     shape_map = getattr(build_report, "shape_map", {}) or {}
@@ -251,8 +235,9 @@ def evaluate_l15(
     *,
     category: str = "default",
     baseline: Optional[BaselineStore] = None,
+    spec: Optional[dict] = None,
 ) -> dict:
-    result = structure_diff(source_image, render_png).as_dict()
+    result = structure_diff(source_image, render_png, spec=spec).as_dict()
     result["category"] = category
     if baseline is not None:
         stats = baseline.stats(category)

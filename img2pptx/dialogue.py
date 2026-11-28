@@ -16,6 +16,7 @@ from .parser import parse_diff_ops
 from .preview import make_annotated_render, make_comparison_image
 from .prompts import dialogue_prompt
 from .schema import validate_spec
+from .slide_size import parse_slide_size, slide_size_from_instruction, with_slide_size
 from .spec_ops import apply_ops
 from .taskstore import TaskStore
 from .vision import VisionClientBase, build_vision_client, extract_json
@@ -132,11 +133,18 @@ def modify_task(
     vision: Optional[VisionClientBase] = None,
     vision_fixture: Optional[str] = None,
     dpi: Optional[int] = None,
+    slide_size: Optional[str] = None,
 ) -> DialogueResult:
+    instruction = (instruction or "").strip()
+    requested_size = parse_slide_size(slide_size)
+    instruction_size = slide_size_from_instruction(instruction) if instruction else None
+    size = requested_size or instruction_size
     store = TaskStore(store_root)
     task = store.load(task_id)
-    spec = task.load_spec()
-    instruction = (instruction or "").strip()
+    spec = with_slide_size(task.load_spec(), size)
+
+    if size is not None and (not instruction or instruction_size is not None):
+        return _finish(task, store, spec, [], reply=instruction or f"PPTX 尺寸设置为 {slide_size}", dpi=dpi)
 
     match = _RESTORE_RE.search(instruction)
     if match:
@@ -145,7 +153,7 @@ def modify_task(
         return _finish(
             task,
             store,
-            restored,
+            with_slide_size(restored, size),
             [],
             reply=f"已回到第 {version} 版",
             dpi=dpi,
@@ -172,6 +180,8 @@ def modify_task(
     ops = parse_diff_ops(payload)
     clarify = str(payload.get("clarify", "")) if isinstance(payload, dict) else ""
     if not ops:
+        if size is not None:
+            return _finish(task, store, spec, [], reply=instruction, clarify=clarify, dpi=dpi)
         comparison = make_comparison_image(
             source, page, spec, str(task.root / "comparison.png")
         )
@@ -190,6 +200,11 @@ def modify_task(
 
     applied = apply_ops(spec, ops)
     if not applied.changed:
+        if size is not None:
+            return _finish(
+                task, store, spec, [], reply=instruction, clarify=clarify, dpi=dpi,
+                warnings=applied.warnings,
+            )
         comparison = make_comparison_image(
             source, page, spec, str(task.root / "comparison.png")
         )
@@ -228,12 +243,14 @@ def modify_with_ops(
     note: str = "manual ops",
     store_root: Optional[str] = None,
     dpi: Optional[int] = None,
+    slide_size: Optional[str] = None,
 ) -> DialogueResult:
+    size = parse_slide_size(slide_size)
     store = TaskStore(store_root)
     task = store.load(task_id)
-    spec = task.load_spec()
+    spec = with_slide_size(task.load_spec(), size)
     applied = apply_ops(spec, ops)
-    if not applied.changed:
+    if not applied.changed and size is None:
         raise ValueError("没有操作被应用：" + "；".join(applied.warnings))
     validation = validate_spec(applied.spec)
     if not validation.ok:

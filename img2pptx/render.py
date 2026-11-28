@@ -60,19 +60,20 @@ def convert_to_pdf(
     if pdf.exists():
         pdf.unlink()  # Never accept an old preview after a failed conversion.
 
-    # B2：独立 profile，避免并发锁
-    profile = Path(tempfile.mkdtemp(prefix="lo_"))
-    profile_uri = profile.as_uri()
+    # LibreOffice can leave a lock beside the PDF. Give each conversion a
+    # fresh destination even when rebuilding a saved task in the same folder.
+    work = Path(tempfile.mkdtemp(prefix=".lo-", dir=out))
+    temporary_pdf = work / pdf.name
     cmd = [
         soffice,
         "--headless",
         "--norestore",
         "--invisible",
-        "-env:UserInstallation=" + profile_uri,
+        "-env:UserInstallation=" + (work / "profile").as_uri(),
         "--convert-to",
         "pdf",
         "--outdir",
-        str(out),
+        str(work),
         str(pptx),
     ]
     try:
@@ -84,17 +85,16 @@ def convert_to_pdf(
             encoding="utf-8",
             errors="replace",
         )
+        if proc.returncode != 0 or not temporary_pdf.is_file():
+            raise RenderError(
+                f"PDF 未生成。soffice 退出码 {proc.returncode}\n"
+                f"stdout: {proc.stdout.strip()}\nstderr: {proc.stderr.strip()}"
+            )
+        temporary_pdf.replace(pdf)
     except subprocess.TimeoutExpired as exc:
         raise RenderError(f"LibreOffice 转换超时（{timeout}s）") from exc
     finally:
-        shutil.rmtree(profile, ignore_errors=True)
-
-    pdf = out / (pptx.stem + ".pdf")
-    if proc.returncode != 0 or not pdf.exists():
-        raise RenderError(
-            f"PDF 未生成。soffice 退出码 {proc.returncode}\n"
-            f"stdout: {proc.stdout.strip()}\nstderr: {proc.stderr.strip()}"
-        )
+        shutil.rmtree(work, ignore_errors=True)
     return pdf
 
 

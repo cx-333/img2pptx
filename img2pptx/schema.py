@@ -15,6 +15,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from .config import get_settings
+from .slide_size import validate_slide_size
+
 try:
     import jsonschema
 except ImportError:  # pragma: no cover - 环境自检用
@@ -196,6 +199,12 @@ def _semantic_checks(spec: dict, result: ValidationResult) -> None:
                 result.add(path, "GROUP_DANGLING", f"分组 {gid} 成员 {member!r} 不存在")
         _check_z(result, path, group.get("z_order", 1), "group")
 
+    if isinstance(canvas, dict) and "slide_size" in canvas:
+        settings = get_settings()
+        try:
+            validate_slide_size(canvas["slide_size"], settings.min_slide_in, settings.max_slide_in)
+        except ValueError as exc:
+            result.add("canvas/slide_size", "SLIDE_SIZE", str(exc))
     width = canvas.get("width")
     height = canvas.get("height")
     if isinstance(width, (int, float)) and isinstance(height, (int, float)):

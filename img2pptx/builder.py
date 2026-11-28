@@ -30,7 +30,7 @@ from .geometry import (
     anchor_point,
     aligned_edge_endpoints,
     audit_edge_route,
-    compute_layout,
+    layout_for_canvas,
     default_anchors,
     polyline_label_point,
     route_elbow,
@@ -860,21 +860,11 @@ def build_pptx_detailed(
         report.warnings.extend(v.message for v in validation.errors)
 
     canvas = spec["canvas"]
-    mode = canvas.get("aspect_mode", "letterbox")
-    transform = compute_layout(
-        float(canvas["width"]),
-        float(canvas["height"]),
-        mode,
-        canvas.get("letterbox_aspect"),
-        max_slide_in=settings.max_slide_in,
-        min_slide_in=settings.min_slide_in,
-        letterbox_width_in=settings.letterbox_width_in,
-        default_letterbox_aspect=settings.letterbox_aspect,
-    )
+    transform = layout_for_canvas(canvas, settings)
     report.warnings.extend(transform.warnings)
     report.slide_w_in = transform.slide_w_in
     report.slide_h_in = transform.slide_h_in
-    report.mode = mode
+    report.mode = transform.mode
 
     prs = Presentation()
     prs.slide_width = transform.slide_w_emu

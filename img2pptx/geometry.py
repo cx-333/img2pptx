@@ -10,6 +10,9 @@ import math
 from dataclasses import dataclass, field
 from typing import Iterable, Optional, Sequence, Tuple
 
+from .config import Settings, get_settings
+from .slide_size import validate_slide_size
+
 EMU_PER_INCH = 914400
 PX_PER_INCH = 96.0
 EMU_PER_PX = EMU_PER_INCH / PX_PER_INCH  # 9525
@@ -245,6 +248,7 @@ def compute_layout(
     aspect_mode: str = "letterbox",
     letterbox_aspect: Optional[float] = None,
     *,
+    slide_size: Optional[dict] = None,
     max_slide_in: float = 56.0,
     min_slide_in: float = 0.1,
     letterbox_width_in: float = 40.0 / 3.0,
@@ -254,6 +258,10 @@ def compute_layout(
     if canvas_w <= 0 or canvas_h <= 0:
         raise ValueError("canvas 宽高必须为正数")
     warnings: list = []
+
+    if slide_size is not None:
+        target_w, target_h = validate_slide_size(slide_size, min_slide_in, max_slide_in)
+        return _fit_canvas(canvas_w, canvas_h, target_w, target_h, "custom", warnings)
 
     if aspect_mode == "letterbox":
         target_w = float(letterbox_width_in)
@@ -269,11 +277,7 @@ def compute_layout(
             warnings.append("letterbox 目标画布小于 PowerPoint 下限，已钳制")
             target_w = max(target_w, min_slide_in)
             target_h = max(target_h, min_slide_in)
-        scale = min(target_w * PX_PER_INCH / canvas_w, target_h * PX_PER_INCH / canvas_h)
-        content_w_in = canvas_w * scale / PX_PER_INCH
-        content_h_in = canvas_h * scale / PX_PER_INCH
-        offset = ((target_w - content_w_in) / 2.0, (target_h - content_h_in) / 2.0)
-        return LayoutTransform(scale, offset, target_w, target_h, "letterbox", warnings)
+        return _fit_canvas(canvas_w, canvas_h, target_w, target_h, "letterbox", warnings)
 
     # keep_original
     scale = 1.0
@@ -293,6 +297,31 @@ def compute_layout(
         slide_w = max(slide_w, min_slide_in)
         slide_h = max(slide_h, min_slide_in)
     return LayoutTransform(scale, (0.0, 0.0), slide_w, slide_h, "keep_original", warnings)
+
+
+def _fit_canvas(canvas_w, canvas_h, slide_w, slide_h, mode, warnings) -> LayoutTransform:
+    scale = min(slide_w * PX_PER_INCH / canvas_w, slide_h * PX_PER_INCH / canvas_h)
+    content_w = canvas_w * scale / PX_PER_INCH
+    content_h = canvas_h * scale / PX_PER_INCH
+    offset = ((slide_w - content_w) / 2.0, (slide_h - content_h) / 2.0)
+    return LayoutTransform(scale, offset, slide_w, slide_h, mode, warnings)
+
+
+def layout_for_canvas(canvas: dict, settings: Optional[Settings] = None) -> LayoutTransform:
+    settings = settings or get_settings()
+    if "slide_size" in canvas and canvas["slide_size"] is None:
+        raise ValueError("canvas.slide_size 需要同时提供 width_in 和 height_in")
+    return compute_layout(
+        float(canvas.get("width", 1)),
+        float(canvas.get("height", 1)),
+        canvas.get("aspect_mode", "letterbox"),
+        canvas.get("letterbox_aspect"),
+        slide_size=canvas.get("slide_size"),
+        max_slide_in=settings.max_slide_in,
+        min_slide_in=settings.min_slide_in,
+        letterbox_width_in=settings.letterbox_width_in,
+        default_letterbox_aspect=settings.letterbox_aspect,
+    )
 
 
 _NORMALS = {

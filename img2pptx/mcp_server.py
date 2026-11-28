@@ -14,6 +14,7 @@ from .icons import search_icon, svg_to_png
 from .orchestrate import ReplicateOptions, replicate
 from .preprocess import crop_region, preprocess_image
 from .render import render_preview
+from .slide_size import parse_slide_size, with_slide_size
 from .structure_diff import structure_diff
 from .taskstore import TaskStore
 
@@ -73,9 +74,11 @@ def create_server():
         return svg_to_png(svg_path, out_path, size, color)
 
     @mcp.tool()
-    def build_pptx_tool(spec: dict, out_path: str, source_image: Optional[str] = None) -> str:
-        """按 spec v1.2 生成可编辑 pptx。"""
-        return build_pptx(spec, out_path, source_image)
+    def build_pptx_tool(
+        spec: dict, out_path: str, source_image: Optional[str] = None, slide_size: Optional[str] = None
+    ) -> str:
+        """按 spec 生成可编辑 PPTX。slide_size 指定宽 × 高，例如 '297x210mm'。"""
+        return build_pptx(with_slide_size(spec, parse_slide_size(slide_size)), out_path, source_image)
 
     @mcp.tool()
     def render_preview_tool(pptx_path: str, out_dir: str) -> str:
@@ -96,8 +99,9 @@ def create_server():
         enable_refine: bool = True,
         max_rounds: int = 2,
         score_l2: bool = True,
+        slide_size: Optional[str] = None,
     ) -> str:
-        """图片 → 可编辑 pptx 全流程，返回交付摘要 JSON。"""
+        """图片 → 可编辑 PPTX。用户指定页面宽高时传入 slide_size，例如 '297x210mm'。"""
         result = replicate(
             image_path,
             ReplicateOptions(
@@ -107,16 +111,18 @@ def create_server():
                 enable_refine=enable_refine,
                 max_refine_rounds=max_rounds,
                 score_l2=score_l2,
+                slide_size=slide_size,
             ),
         )
         return json.dumps(result.as_dict(), ensure_ascii=False)
 
     @mcp.tool()
     def modify_task_tool(
-        task_id: str, instruction: str, vision_fixture: Optional[str] = None
+        task_id: str, instruction: str = "", vision_fixture: Optional[str] = None,
+        slide_size: Optional[str] = None,
     ) -> str:
-        """对话式修改已有任务。"""
-        result = modify_task(task_id, instruction, vision_fixture=vision_fixture)
+        """修改已有任务。slide_size 指定页面宽高，例如 '297x210mm'。"""
+        result = modify_task(task_id, instruction, vision_fixture=vision_fixture, slide_size=slide_size)
         return json.dumps(result.as_dict(), ensure_ascii=False)
 
     return mcp
