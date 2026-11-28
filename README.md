@@ -409,12 +409,3 @@ IMG2PPTX_E2E=1 python -m pytest tests/test_integration_render.py -q
 ## 运行文件管理
 
 `output/`、`tasks/` 与 `cache/` 为运行生成目录，已在 `.gitignore` 中排除。交付文件下载并备份后，可按任务清理旧输出；删除任务目录会同时失去对话修改、版本历史和恢复所需数据。Python 的 `__pycache__/`、`*.pyc` 与 `.pytest_cache/` 可删除，后续运行会自动重建。
-
-
-## Buy Me a Coffee
-如果这个项目对你有帮助，欢迎请作者喝杯咖啡 ☕  
-你的支持，是我持续维护和更新的动力。
-
-<p align="center">
-  <img src="img/ddb6dbc44751cba456c97bbd98ed0a94.jpg" alt="alt" style="width:33%; height:auto;">
-</p>

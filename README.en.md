@@ -416,11 +416,3 @@ The local regression run on 2026-11-24 reported **207 passed and 1 skipped**. Th
 Git ignores the generated `output/`, `tasks/`, and `cache/` directories. Once you have downloaded and backed up your deliverables, you can clean up old outputs by task. Deleting a task directory removes the data needed for later edits and version restoration. Python recreates `__pycache__/`, `*.pyc`, and `.pytest_cache/` as needed.
 
 Regression fixtures, images, and annotations are kept in the local development environment.
-
-## Buy Me a Coffee
-
-If this project helps you, you can support its ongoing maintenance with a coffee. ☕
-
-<p align="center">
-  <img src="img/ddb6dbc44751cba456c97bbd98ed0a94.jpg" alt="Support the img2pptx project" width="33%">
-</p>
