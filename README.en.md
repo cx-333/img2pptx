@@ -1,6 +1,6 @@
-# img2pptx
-
 <p align="right"><a href="README.md">简体中文</a> · <strong>English</strong></p>
+
+# img2pptx
 
 Convert architecture diagrams, flowcharts, and figures from research papers into editable PowerPoint slides.
 
@@ -9,6 +9,8 @@ A vision model, optionally assisted by OCR, extracts a structured diagram specif
 > The offline pipeline and SEM example have been verified. Review live model results diagram by diagram. A successful build or a passing delivery check still requires a review of the text, mathematical notation, and connections.
 
 ## Conversion example
+
+> The reconstructed diagram can be edited directly in PowerPoint.
 
 | Original diagram | Rendered PowerPoint slide |
 | --- | --- |
@@ -41,13 +43,19 @@ To get started without a model API key, run the offline example in section 4. It
 
 ### One-step local setup with an agent
 
-Download and extract the project, or clone the repository. Open its root directory in a desktop assistant with terminal access, such as Codex, Qoder, Zcode, or WorkBuddy. Paste the prompt below into the assistant.
+Download and extract the project, or clone the repository. Open the project root in a desktop assistant with terminal access, such as Codex (recommended), Qoder, Zcode, or WorkBuddy. Paste this setup request into the assistant:
 
 ```text
-Set up img2pptx locally from this project directory. Follow the README to check Python, LibreOffice, and Poppler, create .venv, and install the project dependencies. Run the offline example in section 4 and verify that it generates both a PPTX and a preview. Then start the local Web UI, confirm that it opens, and give me the URL. If a dependency requires my approval or manual installation, tell me exactly what is needed and continue with the setup once it is available.
+Set up img2pptx in the current project directory. Follow the README to check Python, LibreOffice, and Poppler, and install the project dependencies. Run the offline example in section 4 and confirm that it produces a PPTX and a preview image.
 ```
 
-The Web UI defaults to <http://127.0.0.1:7860>. Installation and offline verification can run without a model API key. Enter the vision API base URL, model name, and API key in the Web UI when you are ready to convert your own images.
+To convert your own image, save it on your computer, then give the assistant a request like this. The width and height are optional; replace the path and dimensions with your own values.
+
+```text
+Convert <path-to-image> into an editable PPTX. Set the slide size to A × B cm.
+```
+
+The resulting PPTX is written under the project's `output/` directory. Review its preview, text, formulas, and connections against the source before using it. The Web UI is also available at <http://127.0.0.1:7860>; automatic image parsing requires a compatible vision model API key.
 
 [Installation](#1-installation) · [Web UI](#2-web-ui) · [Skill and MCP](#3-local-skill-and-mcp) · [Command line](#4-command-line-and-offline-examples) · [Outputs](#5-pipeline-and-outputs) · [Troubleshooting](#6-configuration-and-troubleshooting)
 
@@ -408,3 +416,11 @@ The local regression run on 2026-11-24 reported **207 passed and 1 skipped**. Th
 Git ignores the generated `output/`, `tasks/`, and `cache/` directories. Once you have downloaded and backed up your deliverables, you can clean up old outputs by task. Deleting a task directory removes the data needed for later edits and version restoration. Python recreates `__pycache__/`, `*.pyc`, and `.pytest_cache/` as needed.
 
 Regression fixtures, images, and annotations are kept in the local development environment.
+
+## Buy Me a Coffee
+
+If this project helps you, you can support its ongoing maintenance with a coffee. ☕
+
+<p align="center">
+  <img src="img/ddb6dbc44751cba456c97bbd98ed0a94.jpg" alt="Support the img2pptx project" width="33%">
+</p>
