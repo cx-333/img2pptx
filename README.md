@@ -412,8 +412,9 @@ IMG2PPTX_E2E=1 python -m pytest tests/test_integration_render.py -q
 
 
 ## Buy Me a Coffee
-如果这个项目对你有帮助，欢迎请作者喝杯咖啡 ☕
-
+如果这个项目对你有帮助，欢迎请作者喝杯咖啡 ☕  
 你的支持，是我持续维护和更新的动力。
 
-![alt](img/ddb6dbc44751cba456c97bbd98ed0a94.jpg)
+<p align="center">
+  <img src="img/ddb6dbc44751cba456c97bbd98ed0a94.jpg" alt="alt" style="width:33%; height:auto;">
+</p>
